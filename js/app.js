@@ -324,7 +324,6 @@ function unlockLessonStep(lesson, stepNumber) {
   activeLesson = lessonNumber;
   activeStep = stepNumber;
   updateProgressUI();
-  window.setTimeout(() => step.scrollIntoView({ behavior: motionBehavior(), block: "center" }), 80);
 }
 
 function selectDecision(lesson, selectedButton) {

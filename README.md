@@ -25,6 +25,8 @@ Các mốc này được đối chiếu bằng khung hình nhiều thời điể
 
 Poster tương ứng là khung hình tại V1 00:24, V2 00:47, V3 01:40 và V4 00:24. Chúng được trích từ đúng tệp MP4 chính thức; không dùng lại tranh mô phỏng cảnh của bản cũ. Trên màn hình rộng, video và câu hỏi quan sát hiển thị cùng hàng; trên điện thoại, câu hỏi nằm ngay trước video. Nhãn dưới video báo mốc tự dừng của đoạn đang học.
 
+Giao diện không ép chiều cao thẻ năng lực theo số dòng. Video có giới hạn chiều rộng để phần cần quan sát không chiếm quá nhiều chiều cao. Ở màn hình hẹp, bảng hướng dẫn giáo viên hiện thành từng khối có nhãn, không cần kéo ngang. Trang không tự cuộn khi một bước học được mở.
+
 ## Luồng học
 
 1. Phát đoạn quan sát đến điểm dừng đầu; chỉ khi video đến mốc này mới mở ô phản hồi.
