@@ -4,23 +4,22 @@
 
 "use strict";
 
-const STORAGE_KEY = "lv03-hoclieu-v1";
-const LESSON_COUNT = 5;
+const STORAGE_KEY = "lv03-hoclieu-v2";
+const LESSON_COUNT = 4;
 
-/* CẤU HÌNH VIDEO: điền URL embed vào src khi có video chính thức.
-   Ví dụ: src: "https://www.youtube-nocookie.com/embed/VIDEO_ID?enablejsapi=1"
-   Giữ chuỗi rỗng để hiển thị thumbnail placeholder. */
+/* Ranh giới sư phạm theo khung hình và chữ trong bốn video gốc.
+   startEnd: trước khi xuất hiện dữ kiện mới; extraStart: bắt đầu dữ kiện mới;
+   extraEnd: trước đoạn kết (nếu có). Xem README để biết mức xác minh. */
 const VIDEO_CONFIG = {
-  KB1: { src: "", stopTime: 16, continueTime: 22 },
-  KB2: { src: "", stopTime: 16, continueTime: 22 },
-  KB3: { src: "", stopTime: 16, continueTime: 22 },
-  KB4: { src: "", stopTime: 16, continueTime: 22 },
-  KB5: { src: "", stopTime: 16, continueTime: 22 }
+  KB1: { startEnd: 38.8, extraStart: 39, extraEnd: 78.851 },
+  KB2: { startEnd: 59.7, extraStart: 60, extraEnd: 108.011 },
+  KB3: { startEnd: 131.5, extraStart: 132, extraEnd: 155.467 },
+  KB4: { startEnd: 61.5, extraStart: 62, extraEnd: 89, endingStart: 89, endingEnd: 96 }
 };
 
 const defaultState = {
   completed: [],
-  lessonSteps: { "1": 1, "2": 1, "3": 1, "4": 1, "5": 1 },
+  lessonSteps: { "1": 1, "2": 1, "3": 1, "4": 1 },
   theme: "light",
   fontSize: "normal",
   sound: false,
@@ -47,20 +46,30 @@ function initApp() {
   setupCelebration();
   applySavedPreferences();
   restoreProgress();
-  mountConfiguredVideos();
+  setupSegmentedVideos();
   updateProgressUI();
 }
 
 /* ---------- Trạng thái và lưu tiến trình ---------- */
 function loadState() {
   try {
+    const old = JSON.parse(localStorage.getItem("lv03-hoclieu-v1"));
+    if (old) {
+      localStorage.removeItem("lv03-hoclieu-v1");
+      if (!localStorage.getItem(STORAGE_KEY)) {
+        return { ...structuredClone(defaultState),
+          theme: old.theme === "dark" ? "dark" : "light",
+          fontSize: ["small", "normal", "large"].includes(old.fontSize) ? old.fontSize : "normal",
+          sound: Boolean(old.sound) };
+      }
+    }
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved || typeof saved !== "object") return structuredClone(defaultState);
     return {
       ...structuredClone(defaultState),
       ...saved,
-      completed: Array.isArray(saved.completed) ? saved.completed.filter(Number.isInteger) : [],
-      lessonSteps: { ...defaultState.lessonSteps, ...(saved.lessonSteps || {}) }
+      completed: Array.isArray(saved.completed) ? saved.completed.filter((n) => Number.isInteger(n) && n >= 1 && n <= LESSON_COUNT) : [],
+      lessonSteps: Object.fromEntries(Object.keys(defaultState.lessonSteps).map((key) => [key, Math.min(4, Math.max(1, Number(saved.lessonSteps?.[key]) || 1))]))
     };
   } catch (_error) {
     return structuredClone(defaultState);
@@ -71,7 +80,7 @@ function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (_error) {
-    showToast("Không thể lưu tiến trình trên trình duyệt này.");
+    showToast("Trình duyệt chưa lưu được tiến trình.");
   }
 }
 
@@ -81,6 +90,7 @@ function restoreProgress() {
     const maxStep = state.completed.includes(lessonNumber) ? 4 : Number(state.lessonSteps[String(lessonNumber)] || 1);
     unlockThroughStep(lesson, maxStep, false);
     if (state.completed.includes(lessonNumber)) markLessonComplete(lessonNumber, false);
+    if (lessonNumber === 4 && state.completed.includes(4)) lesson.querySelector(".ending-block").hidden = false;
   });
 }
 
@@ -182,7 +192,7 @@ function setupToolbar() {
     updateSoundButton();
     saveState();
     if (state.sound) playDing();
-    showToast(state.sound ? "Đã bật âm thanh nhẹ 🔔" : "Đã tắt âm thanh 🔇");
+    showToast(state.sound ? "Đã bật âm báo" : "Đã tắt âm báo");
   });
 
   fontDown?.addEventListener("click", () => setFontSize(state.fontSize === "large" ? "normal" : "small"));
@@ -191,7 +201,7 @@ function setupToolbar() {
   shareButton?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      showToast("Đã sao chép link! 📋");
+      showToast("Đã sao chép địa chỉ trang");
     } catch (_error) {
       const text = document.createElement("textarea");
       text.value = window.location.href;
@@ -201,7 +211,7 @@ function setupToolbar() {
       text.select();
       const copied = document.execCommand("copy");
       text.remove();
-      showToast(copied ? "Đã sao chép link! 📋" : "Hãy sao chép địa chỉ trên thanh trình duyệt.");
+      showToast(copied ? "Đã sao chép địa chỉ trang" : "Em có thể sao chép địa chỉ trên thanh trình duyệt.");
     }
   });
 }
@@ -258,26 +268,27 @@ function setupLessons() {
       step.querySelector("summary")?.addEventListener("click", (event) => {
         if (step.classList.contains("locked")) {
           event.preventDefault();
-          showToast("Em cần hoàn thành bước trước để mở bước này nhé!");
+          showToast("Em hoàn thành bước trước rồi hãy xem tiếp.");
         }
       });
     });
 
     const thinkingCheck = lesson.querySelector(".thinking-check");
     const thinkingButton = lesson.querySelector(".confirm-thinking");
-    thinkingCheck?.addEventListener("change", () => {
-      if (thinkingButton) thinkingButton.disabled = !thinkingCheck.checked;
-    });
+    const response = lesson.querySelector(".student-response");
+    const updateThinking = () => { if (thinkingButton) thinkingButton.disabled = !(thinkingCheck?.checked && response?.value.trim()); };
+    thinkingCheck?.addEventListener("change", updateThinking);
+    response?.addEventListener("input", updateThinking);
     thinkingButton?.addEventListener("click", () => {
-      const response = lesson.querySelector(".student-response");
       const feedback = thinkingButton.parentElement.querySelector(".inline-feedback");
       if (!thinkingCheck?.checked) return;
       if (response && !response.value.trim()) {
-        feedback.textContent = "Em có thể ghi một ý ngắn để lưu lại suy nghĩ của mình.";
+        feedback.textContent = "Em hãy viết câu trả lời trước khi xác nhận.";
         response.focus();
         return;
       }
-      feedback.textContent = "Đã ghi nhận suy nghĩ cá nhân. Bây giờ em có thể xem dữ kiện mới.";
+      feedback.textContent = "Đã ghi câu trả lời. Em có thể xem dữ kiện mới.";
+      thinkingButton.disabled = true;
       unlockLessonStep(lesson, 3);
       playDing();
     });
@@ -285,15 +296,13 @@ function setupLessons() {
     lesson.querySelectorAll(".video-action").forEach((button) => {
       button.addEventListener("click", () => {
         const segment = button.dataset.videoAction;
-        const video = button.closest(".step-content")?.querySelector(".video-placeholder");
-        handleVideoAction(video, segment);
-        if (segment === "start") {
-          unlockLessonStep(lesson, 2);
-        } else {
-          unlockLessonStep(lesson, 4);
-        }
+        const video = button.closest(".step-content")?.querySelector(`video[data-segment="${segment}"]`);
+        playSegment(video, true);
       });
     });
+    lesson.querySelectorAll(".replay-segment").forEach((button) => button.addEventListener("click", () => {
+      playSegment(button.closest(".step-content")?.querySelector("video"), true);
+    }));
 
     lesson.querySelectorAll(".decision-toggle button").forEach((button) => {
       button.addEventListener("click", () => selectDecision(lesson, button));
@@ -321,8 +330,7 @@ function unlockLessonStep(lesson, stepNumber) {
 function selectDecision(lesson, selectedButton) {
   lesson.querySelectorAll(".decision-toggle button").forEach((button) => button.classList.toggle("is-selected", button === selectedButton));
   const revisionBox = lesson.querySelector(".revision-box");
-  const revise = selectedButton.dataset.decision === "revise";
-  if (revisionBox) revisionBox.hidden = !revise;
+  if (revisionBox) revisionBox.hidden = false;
   lesson.dataset.decision = selectedButton.dataset.decision;
   validateCompletion(lesson);
 }
@@ -331,24 +339,24 @@ function validateCompletion(lesson) {
   const button = lesson.querySelector(".complete-lesson");
   const revision = lesson.querySelector(".revision-response");
   const hasDecision = Boolean(lesson.dataset.decision);
-  const revisionReady = lesson.dataset.decision !== "revise" || Boolean(revision?.value.trim());
-  if (button) button.disabled = !(hasDecision && revisionReady);
+  if (button) button.disabled = !(hasDecision && Boolean(revision?.value.trim()));
 }
 
 function completeLesson(lesson) {
   const lessonNumber = Number(lesson.dataset.lesson);
   const feedback = lesson.querySelector('[data-step="4"] .inline-feedback');
   if (!lesson.dataset.decision) return;
-  if (lesson.dataset.decision === "revise" && !lesson.querySelector(".revision-response")?.value.trim()) return;
+  if (!lesson.querySelector(".revision-response")?.value.trim()) return;
   if (!state.completed.includes(lessonNumber)) state.completed.push(lessonNumber);
   state.completed.sort((a, b) => a - b);
   state.lessonSteps[String(lessonNumber)] = 4;
   saveState();
   markLessonComplete(lessonNumber, true);
-  if (feedback) feedback.textContent = "Giỏi quá! Em đã hoàn thành bài học này. 🎉";
+  if (feedback) feedback.textContent = "Đã ghi cách làm cuối cùng và lí do.";
+  if (lessonNumber === 4) lesson.querySelector(".ending-block").hidden = false;
   playDing();
   updateProgressUI();
-  if (state.completed.length === LESSON_COUNT && !state.celebrated) {
+  if (state.completed.length === LESSON_COUNT && !state.celebrated && lessonNumber !== 4) {
     state.celebrated = true;
     saveState();
     window.setTimeout(openCelebration, 450);
@@ -367,51 +375,90 @@ function markLessonComplete(lessonNumber, announce) {
   }
   const button = document.querySelector(`#lesson-${lessonNumber} .complete-lesson`);
   if (button) {
-    button.textContent = "Đã hoàn thành ✓";
+    button.textContent = "Đã hoàn thành";
     button.disabled = true;
   }
-  if (announce) showToast(`Đã hoàn thành bài ${lessonNumber}! ⭐`);
+  if (announce) showToast(`Đã hoàn thành bài ${lessonNumber}`);
 }
 
-/* ---------- Video placeholder và cấu hình nguồn ---------- */
-function mountConfiguredVideos() {
-  document.querySelectorAll(".video-placeholder").forEach((placeholder) => {
-    const id = placeholder.dataset.videoId;
-    const config = VIDEO_CONFIG[id];
-    if (!config?.src) return;
-    const segment = placeholder.dataset.segment;
-    const start = segment === "continue" ? config.continueTime : 0;
-    const separator = config.src.includes("?") ? "&" : "?";
-    const iframe = document.createElement("iframe");
-    iframe.src = `${config.src}${separator}start=${start}&enablejsapi=1`;
-    iframe.title = `Video tình huống ${id} — ${segment === "continue" ? "dữ kiện bổ sung" : "phần quan sát"}`;
-    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-    iframe.allowFullscreen = true;
-    iframe.loading = "lazy";
-    placeholder.replaceChildren(iframe);
-    placeholder.classList.add("has-video");
+/* ---------- Video HTML5: nguồn chỉ tải khi người học mở đoạn tương ứng ---------- */
+function segmentBounds(video) {
+  const config = VIDEO_CONFIG[video.dataset.videoId];
+  if (!config) return [0, 0];
+  if (video.dataset.segment === "start") return [0, config.startEnd];
+  if (video.dataset.segment === "continue") return [config.extraStart, config.extraEnd];
+  return [config.endingStart, config.endingEnd];
+}
+
+function videoFeedback(video, message) {
+  const status = (video.closest(".ending-block") || video.closest(".media-column") || video.closest(".step-content"))?.querySelector(".video-feedback");
+  if (status) status.textContent = message;
+}
+
+function displayTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = (seconds - minutes * 60).toFixed(3).replace(/\.?0+$/, "").padStart(2, "0");
+  return `${minutes}:${remainder.replace(".", ",")}`;
+}
+
+function setupSegmentedVideos() {
+  document.querySelectorAll("video[data-video-id]").forEach((video) => {
+    const [start, end] = segmentBounds(video);
+    const lesson = video.closest(".lesson-card");
+    let furthest = start;
+    if (video.dataset.segment !== "ending") videoFeedback(video, `Video tự dừng ở ${displayTime(end)} để em trả lời.`);
+    video.addEventListener("loadedmetadata", () => {
+      if (start > 0) video.currentTime = start;
+    });
+    video.addEventListener("seeking", () => {
+      if (video.currentTime < start - .08) video.currentTime = start;
+      if (video.currentTime > Math.min(end, furthest + .75)) video.currentTime = furthest;
+    });
+    video.addEventListener("timeupdate", () => {
+      if (!video.seeking && video.currentTime <= furthest + 1) furthest = Math.max(furthest, video.currentTime);
+      if (video.currentTime < end - .16) return;
+      video.pause();
+      if (video.currentTime > end) video.currentTime = end;
+      const segment = video.dataset.segment;
+      if (segment === "start" && lesson.querySelector('[data-step="2"]').classList.contains("locked")) {
+        videoFeedback(video, "Video đã dừng. Em hãy viết câu trả lời của mình.");
+        unlockLessonStep(lesson, 2);
+      } else if (segment === "continue" && lesson.querySelector('[data-step="4"]').classList.contains("locked")) {
+        videoFeedback(video, "Đã xem xong dữ kiện mới. Em hãy viết cách làm cuối cùng và lí do.");
+        unlockLessonStep(lesson, 4);
+      } else if (segment === "ending" && state.completed.length === LESSON_COUNT && !state.celebrated) {
+        state.celebrated = true;
+        saveState();
+        openCelebration();
+      }
+    });
+    video.addEventListener("play", () => {
+      document.querySelectorAll("video").forEach((other) => { if (other !== video) other.pause(); });
+    });
+    video.addEventListener("error", () => {
+      videoFeedback(video, "Video chưa tải được. Kiểm tra mạng rồi phát lại.");
+    });
   });
 }
 
-function handleVideoAction(videoContainer, segment) {
-  if (!videoContainer) return;
-  const iframe = videoContainer.querySelector("iframe");
-  const id = videoContainer.dataset.videoId;
-  const config = VIDEO_CONFIG[id];
-  if (!iframe || !config?.src) {
-    showToast(segment === "start" ? "Vị trí video đã sẵn sàng để cập nhật. Em chuyển sang điểm dừng nhé!" : "Vị trí dữ kiện bổ sung đã sẵn sàng để cập nhật.");
-    return;
+function playSegment(video, restart = false) {
+  if (!video) return;
+  const segment = video.dataset.segment;
+  const lesson = video.closest(".lesson-card");
+  if (segment === "continue" && lesson.querySelector('[data-step="3"]').classList.contains("locked")) return;
+  if (segment === "ending" && !state.completed.includes(Number(lesson.dataset.lesson))) return;
+  const [start] = segmentBounds(video);
+  const source = video.querySelector("source");
+  if (!source.src && source.dataset.src) source.src = source.dataset.src;
+  if (video.readyState === 0) {
+    video.preload = "metadata";
+    video.load();
   }
-  const seekTo = segment === "continue" ? config.continueTime : 0;
-  postVideoCommand(iframe, "seekTo", [seekTo, true]);
-  postVideoCommand(iframe, "playVideo", []);
-  if (segment === "start") {
-    window.setTimeout(() => postVideoCommand(iframe, "pauseVideo", []), config.stopTime * 1000);
+  if (restart) {
+    if (video.readyState >= 1) video.currentTime = start;
+    else video.addEventListener("loadedmetadata", () => { video.currentTime = start; }, { once: true });
   }
-}
-
-function postVideoCommand(iframe, func, args) {
-  iframe.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+  video.play().catch(() => videoFeedback(video, "Em hãy nhấn nút phát trên video."));
 }
 
 /* ---------- Theo dõi bài và bước hiện tại ---------- */
@@ -435,7 +482,7 @@ function updateProgressUI() {
   let percent = (completed / LESSON_COUNT) * 100;
   if (activeLesson) percent = Math.max(percent, (((activeLesson - 1) * 4 + Math.max(activeStep, 1)) / (LESSON_COUNT * 4)) * 100);
   if (fill) fill.style.width = `${Math.min(100, percent)}%`;
-  if (label) label.textContent = activeLesson ? `Bài ${activeLesson}/5 — Bước ${Math.max(activeStep, 1)}/4 • Đã xong ${completed}/5` : completed ? `Đã hoàn thành ${completed}/5 bài` : "Hành trình chưa bắt đầu";
+  if (label) label.textContent = activeLesson ? `Bài ${activeLesson}/${LESSON_COUNT}, bước ${Math.max(activeStep, 1)}/4. Đã xong ${completed}/${LESSON_COUNT}` : completed ? `Đã xong ${completed}/${LESSON_COUNT} bài` : "Chưa bắt đầu bài học";
   document.querySelectorAll(".station").forEach((station) => station.classList.toggle("is-current", Number(station.dataset.lesson) === activeLesson));
 }
 
@@ -456,15 +503,15 @@ function setupWorksheet() {
   document.getElementById("clear-worksheet")?.addEventListener("click", () => {
     if (!form) return;
     const hasContent = Array.from(form.querySelectorAll("input, textarea")).some((field) => field.value.trim());
-    if (hasContent && !window.confirm("Xóa toàn bộ nội dung đã nhập trong phiếu?")) return;
+    if (hasContent && !window.confirm("Xóa nội dung đã viết trong phiếu?")) return;
     form.reset();
-    showToast("Đã xóa trắng phiếu học tập.");
+    showToast("Đã xóa nội dung phiếu.");
   });
   document.getElementById("reset-progress")?.addEventListener("click", resetAllProgress);
 }
 
 function resetAllProgress() {
-  if (!window.confirm("Đặt lại toàn bộ tiến trình 5 bài học? Nội dung đang nhập trên trang sẽ không được lưu.")) return;
+  if (!window.confirm("Đặt lại tiến trình bốn bài học? Câu trả lời đang viết trên trang sẽ mất.")) return;
   const preferences = { theme: state.theme, fontSize: state.fontSize, sound: state.sound };
   state = { ...structuredClone(defaultState), ...preferences };
   saveState();

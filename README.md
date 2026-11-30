@@ -1,166 +1,47 @@
-# LV03 — Học liệu số “Con người và Sức khỏe”
+# LV03: Học liệu số “Con người và Sức khỏe”
 
-Website tĩnh dùng cho môn Khoa học lớp 4, gồm 5 video tình huống và quy trình 4 bước nhằm phát triển năng lực vận dụng kiến thức, kĩ năng đã học. Sản phẩm dùng HTML, CSS và JavaScript thuần; không cần cài đặt framework hay máy chủ.
+Học liệu Khoa học lớp 4 dùng bốn video V1 đến V4. Trang giữ Bé Sói Thông Thái, phiếu in, bốn thẻ mô tả năng lực, chế độ sáng và tối, chỉnh cỡ chữ, âm báo và lưu tiến trình bằng `localStorage`.
 
-**Học viên thực hiện: Cô Trần Nguyễn Thạch Truyền.**
+## Cấu trúc
 
-## 1. Cấu trúc thư mục
+- `index.html`: bốn trạm, bốn bài học, phiếu phản hồi và hướng dẫn giáo viên.
+- `css/style.css`: giao diện, chế độ tối, bố cục đáp ứng và bản in.
+- `js/app.js`: tiến trình mở khóa, phát video theo đoạn, lưu trạng thái và thao tác học tập.
+- `images/`: ảnh đầu trang, bốn poster cắt từ video, năm tư thế Bé Sói và bốn hình của thẻ năng lực.
+- Checkout dùng để dựng bản xem trước có thêm `.openai/hosting.json` và `dist/`; ZIP bàn giao chỉ cần các tệp website gốc.
 
-```text
-LV03-HocLieu/
-├── index.html
-├── css/
-│   └── style.css
-├── js/
-│   └── app.js
-├── images/
-│   ├── hero-banner.webp
-│   ├── mascot-default.webp
-│   ├── mascot-thinking.webp
-│   ├── mascot-excited.webp
-│   ├── mascot-warning.webp
-│   ├── mascot-celebrate.webp
-│   ├── scene-kb1-lunch.webp
-│   ├── scene-kb2-milk.webp
-│   ├── scene-kb3-vegetables.webp
-│   ├── scene-kb4-pond.webp
-│   ├── scene-kb5-water.webp
-│   ├── bg-clouds.png
-│   ├── bg-pattern.png
-│   ├── icon-nutrition.png
-│   ├── icon-safety.png
-│   ├── icon-water.png
-│   ├── icon-star.png
-│   ├── icon-pause.png
-│   ├── icon-play.png
-│   ├── icon-worksheet.png
-│   ├── icon-rubric.png
-│   ├── badge-nd.png
-│   ├── badge-hd.png
-│   ├── badge-dx.png
-│   ├── badge-gt.png
-│   └── footer-decoration.png
-└── README.md
-```
+## Video và mốc sư phạm
 
-Hero, năm cảnh tình huống và năm trạng thái Sói Thông Thái là ảnh minh họa chính thức đã được tối ưu cho web. Các tệp icon/badge cũ được giữ để thuận tiện thay thế về sau nhưng giao diện hiện tại ưu tiên minh họa cảnh và biểu tượng CSS nhẹ hơn.
+Nguồn trực tiếp là `https://pub-006db1b758394b03a4626a9c44a41bfe.r2.dev/V1.mp4` đến `V4.mp4` với chữ `V` viết hoa. Mỗi đoạn dùng `<video controls playsinline preload="metadata">` và poster; trình duyệt có thể tải metadata, còn nội dung chỉ phát khi người học chọn đoạn. Thanh tua bị giới hạn trong đoạn đã xem, các video khác được tạm dừng.
 
-## 2. Mở và sử dụng ngoại tuyến
+| Video | Bắt đầu | Dừng phản hồi đầu | Dữ kiện mới bắt đầu | Câu hỏi giữ/điều chỉnh xuất hiện | Dừng phản hồi lần hai | Đoạn kết mở sau phản hồi | Kết thúc | Căn cứ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| V1 Bữa trưa của Minh | 0 | 38,8 | 39,0 | ~69 | 78,851 | Không thấy phương án mẫu riêng | 78,851 | Màn hình “Dừng lại” khoảng 31–38 s; chuyển cảnh ở 39 s; câu hỏi tổng kết 69–78 s. |
+| V2 Hộp sữa ở cửa hàng | 0 | 59,7 | 60,0 | ~88 | 108,011 | Không thấy phương án mẫu riêng | 108,011 | Câu hỏi về hộp A 52–59 s; hộp B xuất hiện từ 60 s; thông tin bảo quản chưa rõ khoảng 79–83 s. |
+| V3 Một tuần của An | 0 | 131,5 | 132,0 | ~147 | 155,467 | Không thấy phương án mẫu riêng | 155,467 | Nhật kí và câu hỏi/kế hoạch ban đầu đến khoảng 131 s; cảnh có cơm, rau, chuối bắt đầu 132 s; câu hỏi giữ hoặc sửa kế hoạch cuối video. |
+| V4 Quả bóng cạnh ao | 0 | 61,5 | 62,0 | ~72 | 89,0 | 89,0–96,0 | 96,0 | Câu hỏi xử lí đầu khoảng 50–60 s; nhãn “Tớ biết bơi mà” từ 62 s; câu hỏi giữ hoặc sửa đến 88 s; đoạn kết từ 89 s. |
 
-Có thể nhấp đúp `index.html` để mở trực tiếp. Để kiểm tra đầy đủ như khi triển khai, nên chạy một máy chủ tĩnh tại thư mục dự án:
+Các mốc này được đối chiếu bằng khung hình nhiều thời điểm, OCR trên chữ hiện trên video, dạng sóng âm và khoảng lặng và thời lượng tệp bằng `ffprobe`. **Chưa có công cụ nhận dạng tiếng Việt để xác minh từng câu thoại bằng âm thanh** trong môi trường chỉnh sửa này. Khi có bản chép lời, đối chiếu lại những ranh giới 38,8 / 59,7 / 131,5 / 61,5 giây và mốc 89 giây trước khi dùng như timecode đã xác minh bằng lời thoại. Không có câu thoại nào được tự chép hoặc suy đoán trong bảng.
+
+Poster tương ứng là khung hình tại V1 00:24, V2 00:47, V3 01:40 và V4 00:24. Chúng được trích từ đúng tệp MP4 chính thức; không dùng lại tranh mô phỏng cảnh của bản cũ. Trên màn hình rộng, video và câu hỏi quan sát hiển thị cùng hàng; trên điện thoại, câu hỏi nằm ngay trước video. Nhãn dưới video báo mốc tự dừng của đoạn đang học.
+
+## Luồng học
+
+1. Phát đoạn quan sát đến điểm dừng đầu; chỉ khi video đến mốc này mới mở ô phản hồi.
+2. Nhập phản hồi có nội dung, tích xác nhận và nhấn hoàn thành phản hồi đầu. Sau đó mới mở dữ kiện bổ sung.
+3. Phát đoạn dữ kiện mới; khi đoạn kết thúc mới mở lựa chọn giữ hoặc điều chỉnh.
+4. Dù chọn cách nào, học sinh phải ghi phương án cuối và lí do. V4 chỉ hiện nút phát đoạn kết sau bước này.
+
+Các câu trả lời mở không được tự chấm đúng hoặc sai. Nội dung nhập trên phiếu và phản hồi cá nhân **không lưu vào `localStorage`** để tránh lưu thông tin học sinh trên máy dùng chung. Khi chuyển từ phiên bản cũ, tùy chọn giao diện được giữ, nhưng tiến trình bản cũ được đặt lại vì điều kiện phản hồi đã thay đổi.
+
+## Chạy và kiểm tra
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Sau đó mở `http://localhost:8080`.
+Mở `http://localhost:8080` và thử bốn bài. Video cần mạng để phát từ R2. Nếu video lỗi, trang vẫn hiện poster và phần chữ, nhưng các bước tiếp theo không tự mở. Kiểm tra ở màn hình rộng và điện thoại, chế độ sáng và tối, cỡ chữ, phiếu in và điều kiện mở từng bước. Video không nằm trong ZIP.
 
-Trang không tải phông hoặc thư viện từ mạng; toàn bộ nội dung và tương tác hoạt động ngoại tuyến.
+## GitHub Pages
 
-## 3. Thay ảnh minh họa
-
-1. Tạo ảnh theo prompt đã xác định trong yêu cầu thiết kế.
-2. Xuất đúng tên tệp; dùng WebP cho hero/cảnh và PNG trong suốt cho mascot.
-3. Ghi đè ảnh tương ứng trong `images/`.
-4. Giữ tỉ lệ 16:9 cho năm ảnh `scene-kb*.webp`; dùng nền trong suốt cho mascot.
-5. Nén ảnh trước khi đưa lên web. Kích thước khuyến nghị:
-   - Cảnh video: 1280 × 720 px.
-   - Mascot: tối đa khoảng 760 × 760 px, nền trong suốt.
-   - Hero: 1920 × 820 px.
-
-Mỗi vị trí ảnh quan trọng trong `index.html` có comment dạng `<!-- IMAGE: images/ten-anh.webp — mô tả -->` và thuộc tính `alt` tiếng Việt.
-
-## 4. Cập nhật video
-
-Mở `js/app.js`, tìm khối `VIDEO_CONFIG` ở đầu tệp rồi điền URL embed cho từng kịch bản:
-
-```javascript
-const VIDEO_CONFIG = {
-  KB1: {
-    src: "https://www.youtube-nocookie.com/embed/MA_VIDEO_1?enablejsapi=1",
-    stopTime: 16,
-    continueTime: 22
-  },
-  KB2: {
-    src: "https://www.youtube-nocookie.com/embed/MA_VIDEO_2?enablejsapi=1",
-    stopTime: 16,
-    continueTime: 22
-  },
-  KB3: {
-    src: "https://www.youtube-nocookie.com/embed/MA_VIDEO_3?enablejsapi=1",
-    stopTime: 16,
-    continueTime: 22
-  },
-  KB4: {
-    src: "https://www.youtube-nocookie.com/embed/MA_VIDEO_4?enablejsapi=1",
-    stopTime: 16,
-    continueTime: 22
-  },
-  KB5: {
-    src: "https://www.youtube-nocookie.com/embed/MA_VIDEO_5?enablejsapi=1",
-    stopTime: 16,
-    continueTime: 22
-  }
-};
-```
-
-Quy ước:
-
-- `src`: đường dẫn embed của video.
-- `stopTime`: thời điểm dừng phần quan sát, mặc định 16 giây.
-- `continueTime`: thời điểm phát phần dữ kiện bổ sung, mặc định 22 giây.
-- Khi `src` là chuỗi rỗng, trang tự hiển thị thumbnail và dòng “Video sẽ được cập nhật tại đây”.
-- Mỗi vị trí video trong `index.html` có comment `VIDEO_KB1` đến `VIDEO_KB5`, thuộc tính `data-video-id` và `data-segment` để tra cứu nhanh.
-
-Nếu dùng tệp video MP4 cục bộ thay vì YouTube, cần thay phần tạo `iframe` trong hàm `mountConfiguredVideos()` bằng thẻ `<video controls>` và giữ nguyên các mốc `stopTime`, `continueTime`.
-
-## 5. Triển khai GitHub Pages
-
-### Cách 1 — Tạo kho mã mới
-
-1. Đăng nhập GitHub và tạo repository mới, ví dụ `LV03-HocLieu`.
-2. Đưa toàn bộ nội dung thư mục dự án lên nhánh `main`; bảo đảm `index.html` nằm ở thư mục gốc repository.
-3. Mở **Settings → Pages**.
-4. Tại **Build and deployment**, chọn **Deploy from a branch**.
-5. Chọn nhánh `main`, thư mục `/ (root)`, sau đó nhấn **Save**.
-6. Chờ GitHub Pages công bố địa chỉ dạng `https://ten-tai-khoan.github.io/LV03-HocLieu/`.
-
-### Cách 2 — Dùng Git từ máy tính
-
-```bash
-git init
-git add .
-git commit -m "Hoàn thiện học liệu số LV03"
-git branch -M main
-git remote add origin https://github.com/TEN_TAI_KHOAN/LV03-HocLieu.git
-git push -u origin main
-```
-
-Sau khi đẩy mã, bật GitHub Pages như hướng dẫn ở Cách 1.
-
-## 6. Tính năng đã tích hợp
-
-- Bản đồ 5 trạm học tập và trạng thái đã hoàn thành.
-- Quy trình 4 bước, khóa bắt buộc tại điểm dừng cá nhân.
-- Lưu tiến trình, chế độ sáng/tối, cỡ chữ và trạng thái âm thanh bằng `localStorage`.
-- Phiếu học tập có chế độ in riêng.
-- Bốn thẻ rubric lật 3D.
-- Confetti và huy hiệu khi hoàn thành đủ 5 bài.
-- Điều hướng bàn phím, focus ring, alt tiếng Việt và hỗ trợ `prefers-reduced-motion`.
-- Responsive cho điện thoại, máy tính bảng và máy tính để bàn.
-- Không lưu họ tên, lớp hoặc nội dung phiếu học tập vào `localStorage`.
-
-## 7. Kiểm tra trước khi công bố
-
-1. Mở DevTools và kiểm tra lần lượt 375 px, 768 px và 1440 px.
-2. Thử toàn bộ quy trình của ít nhất một bài: xem phần đầu → điểm dừng → dữ kiện mới → giữ/sửa → hoàn thành.
-3. Tải lại trang để xác nhận tiến trình được khôi phục.
-4. Bật chế độ tối và tăng/giảm cỡ chữ.
-5. Mở hộp thoại in tại Phiếu học tập và kiểm tra chỉ phiếu được in.
-6. Thử điều hướng bằng phím Tab, Enter, Space và Escape.
-7. Kiểm tra Console không có lỗi và tab Network không có tệp ảnh bị thiếu.
-8. Thử tắt mạng để xác nhận toàn bộ trang vẫn hoạt động ngoại tuyến.
-
-## 8. Đặt lại dữ liệu trên máy học sinh
-
-Mở **Hướng dẫn cho Giáo viên** ở cuối trang và chọn **Đặt lại toàn bộ tiến trình**. Thao tác này xóa trạng thái hoàn thành 5 bài nhưng giữ chế độ màu, cỡ chữ và lựa chọn âm thanh.
+Đưa `index.html`, `css/`, `js/`, `images/` và `README.md` lên nhánh xuất bản; chọn Pages → Deploy from a branch → `main` → `/ (root)`. Đường dẫn tệp đều tương đối. Tài nguyên `dist/` phục vụ bản xem trước riêng và có thể bỏ qua khi tạo repository Pages nếu chỉ dùng trang ở thư mục gốc.
